@@ -1,0 +1,49 @@
+-- zad2 a
+SELECT emp.*
+FROM Employee emp
+    INNER JOIN Team t ON t.Id = emp.TeamId
+    INNER JOIN Vacation v ON v.EmployeeId = emp.Id
+WHERE 
+    t.Name = '.NET'
+AND 
+    YEAR(v.DateSince) = 2019;
+
+-- zad2 b
+SELECT emp.*, SUM(DATEDIFF(DAY, v.dateSince, v.dateUntil) + 1) AS UsedDays
+FROM Employee emp
+    INNER JOIN Vacation v ON v.employeeId = emp.Id
+WHERE
+    YEAR(v.dateSince) = YEAR(GETDATE())
+    AND v.dateUntil < GETDATE()
+GROUP BY
+    emp.Id,
+    emp.Name,
+    emp.TeamId,
+    emp.VacationPackageId;
+
+-- jesli chcemy tez uwzglednic czesciowe urlopy
+SELECT emp.Id, emp.Name, emp.TeamId, emp.VacationPackageId,
+    SUM(CASE WHEN v.isPartialVacation = 0 THEN DATEDIFF(DAY, v.dateSince, v.dateUntil) + 1 ELSE 0 END)
+    +
+    FLOOR(SUM(CASE WHEN v.isPartialVacation = 1 THEN v.numberOfHours ELSE 0 END) / 8.0) AS UsedDays
+FROM Employee emp
+    INNER JOIN Vacation v ON v.employeeId = emp.Id
+WHERE
+    YEAR(v.dateSince) = YEAR(GETDATE())
+    AND v.dateUntil < GETDATE()
+GROUP BY
+    emp.Id,
+    emp.Name,
+    emp.TeamId,
+    emp.VacationPackageId;
+
+-- zad2 c
+SELECT t.*
+FROM Team t
+WHERE t.Id NOT IN (
+    SELECT DISTINCT e.TeamId
+    FROM Vacation v
+             JOIN Employee e ON e.Id = v.EmployeeId
+    WHERE v.dateSince >= '2019-01-01'
+      AND v.dateUntil  < '2020-01-01'
+);
